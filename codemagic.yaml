@@ -1,0 +1,35 @@
+workflows:
+  build-idroid-ipa:
+    name: Build LiquidGlassDemo Unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Genera il progetto Xcode (se necessario)
+        script: |
+          cd Examples/LiquidGlassDemo
+          if [ -f "project.yml" ]; then
+            brew install xcodegen || true
+            xcodegen generate --spec project.yml
+          fi
+      - name: Compila app iOS non firmata (.app)
+        script: |
+          cd Examples/LiquidGlassDemo
+          xcodebuild build \
+            -project "LiquidGlassDemo.xcodeproj" \
+            -scheme "LiquidGlassDemo" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Impacchetta in file .ipa per iDroid
+        script: |
+          mkdir -p Payload
+          cp -r $HOME/Library/Developer/Xcode/DerivedData/**/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r LiquidGlassDemo.ipa Payload
+          rm -rf Payload
+    artifacts:
+      - LiquidGlassDemo.ipa
